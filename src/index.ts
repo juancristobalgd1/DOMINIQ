@@ -8,3 +8,4 @@ export * from "./game/validation.js";
 export * from "./game/replay.js";
 export * from "./ai/inference.js";
 export * from "./ai/probability.js";
+export * from "./ai/strategy.js";
