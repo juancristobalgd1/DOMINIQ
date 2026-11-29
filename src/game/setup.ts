@@ -19,7 +19,7 @@ function seedToUint32(seed: string | number): number {
   return hash >>> 0;
 }
 
-function createRandom(seed: string | number): () => number {
+export function createRandom(seed: string | number): () => number {
   let value = seedToUint32(seed);
   return () => {
     value = (value + 0x6D2B79F5) | 0;
