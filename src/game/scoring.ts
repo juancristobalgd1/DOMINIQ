@@ -13,7 +13,7 @@ const TEAM_A_PLAYERS: readonly PlayerId[] = [0, 2];
 const TEAM_B_PLAYERS: readonly PlayerId[] = [1, 3];
 
 function teamPips(state: GameState, players: readonly PlayerId[]): number {
-  return players.reduce(
+  return players.reduce<number>(
     (sum, player) => sum + state.hands[player].reduce((handSum, tile) => handSum + tilePips(tile), 0),
     0
   );
