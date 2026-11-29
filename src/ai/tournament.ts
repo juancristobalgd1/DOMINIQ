@@ -7,6 +7,7 @@ import type { GameState, PlayerId } from "../game/state.js";
 import { observe, type Observation } from "./inference.js";
 import { rankActions } from "./strategy.js";
 import { search } from "./search.js";
+import { ismcts } from "./ismcts.js";
 
 export type Policy = (view: Observation, actions: readonly Action[], random: () => number) => Action;
 export const randomPolicy: Policy = (_, actions, random) => actions[Math.floor(random() * actions.length)]!;
@@ -15,6 +16,9 @@ export const greedyPolicy: Policy = (_, actions) => actions.reduce((best, action
 export const heuristicPolicy: Policy = view => rankActions(view)[0]!.action;
 export const monteCarloPolicy = (samples = 64): Policy =>
   (view, _, random) => search(view, { samples, random })[0]!.action;
+
+export const ismctsPolicy = (samples = 256): Policy =>
+  (view, _, random) => ismcts(view, { samples, random })[0]!.action;
 
 export interface TournamentOptions {
   readonly pairs?: number;
