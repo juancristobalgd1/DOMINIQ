@@ -14,16 +14,14 @@ DOMINIQ is an independent TypeScript engine for four-player, partnership-based d
 - A hand ends when a player empties their hand or the game is blocked.
 - A player passes when they cannot play either exposed end.
 - Hand scoring uses the difference between the teams' remaining pip totals.
-- Match scoring accumulates until a configurable target is reached.
-
-The scoring sign convention and match-ending edge cases will be made explicit in the rules module and tests before strategy code depends on them.
+- Match target: **200 points** by default. Scores accumulate using the signed, zero-sum hand differential; the first team to reach or exceed 200 wins.
 
 ## Architecture
 
 | Module | Responsibility |
 | --- | --- |
 | `domain` | Tiles, teams, rules and score types |
-| `game` | State, legal actions, transitions and validation |
+| `game` | State, legal actions, transitions, validation and match scoring |
 | `inference` | Hidden-hand constraints and belief state |
 | `probability` | Exact combinatorics and constrained sampling |
 | `opponents` | Per-player behavior models |
@@ -36,8 +34,8 @@ Requirements: Node.js 20+.
 
 ```bash
 npm install
-npm test
 npm run typecheck
+npm test
 ```
 
 ## Principles
@@ -62,4 +60,4 @@ npm run typecheck
 
 ## Status
 
-Early foundation. The rules engine and tests are the first implementation milestone; advanced inference and learning are not yet implemented.
+The deterministic tile, hand and match-scoring foundation is in place. Hidden-information inference and adaptive strategy remain future milestones.
