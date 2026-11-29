@@ -10,7 +10,7 @@ export interface SearchOptions {
   readonly random?: () => number;
 }
 
-function rollout(state: GameState): GameState {
+export function rollout(state: GameState): GameState {
   while (state.status === "playing") {
     const actions = legalPlays(state);
     const action = actions.reduce<Action | undefined>((best, candidate) =>
@@ -24,21 +24,13 @@ function rollout(state: GameState): GameState {
 /** Root-level Monte Carlo over feasible hidden deals, with a local-hand rollout policy. */
 export function search(view: Observation, { samples = 64, random = Math.random }: SearchOptions = {}) {
   if (!Number.isSafeInteger(samples) || samples < 1) throw new RangeError("Invalid sample count.");
-  const { boardEnds, candidates } = infer(view);
-  let passes = 0;
-  for (let i = view.events.length - 1; i >= 0 && view.events[i]!.type === "pass"; i--) passes++;
-  if (passes >= 4 || candidates.some(c => c.remaining === 0)) throw new Error("Hand already finished.");
-  const sample = createDealSampler(view, random);
-  const state: GameState = {
-    hands: sample(), boardEnds, currentPlayer: view.player, consecutivePasses: passes,
-    playedTiles: view.events.flatMap(e => e.type === "play" ? [e.tile] : []),
-    events: view.events, status: "playing"
-  };
+  const sample = createSimulationSampler(view, random);
+  const state = sample();
   const plays = legalPlays(state);
   const actions: Action[] = plays.length ? plays : [{ type: "pass" }];
   const totals = actions.map(() => 0);
   for (let i = 0; i < samples; i++) {
-    const deal = i === 0 ? state : { ...state, hands: sample() };
+    const deal = i === 0 ? state : sample();
     actions.forEach((action, j) => {
       const result = scoreHand(rollout(applyAction(deal, action)));
       totals[j] = totals[j]! + (teamOf(view.player) === "A" ? result.differentialA : result.differentialB);
@@ -46,4 +38,17 @@ export function search(view: Observation, { samples = 64, random = Math.random }
   }
   return actions.map((action, i) => ({ action, score: totals[i]! / samples }))
     .sort((a, b) => b.score - a.score);
+}
+
+export function createSimulationSampler(view: Observation, random: () => number) {
+  const { boardEnds, candidates } = infer(view);
+  let passes = 0;
+  for (let i = view.events.length - 1; i >= 0 && view.events[i]!.type === "pass"; i--) passes++;
+  if (passes >= 4 || candidates.some(c => c.remaining === 0)) throw new Error("Hand already finished.");
+  const sample = createDealSampler(view, random);
+  return (): GameState => ({
+    hands: sample(), boardEnds, currentPlayer: view.player, consecutivePasses: passes,
+    playedTiles: view.events.flatMap(e => e.type === "play" ? [e.tile] : []),
+    events: view.events, status: "playing"
+  });
 }
