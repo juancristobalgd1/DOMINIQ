@@ -10,3 +10,4 @@ export * from "./ai/inference.js";
 export * from "./ai/probability.js";
 export * from "./ai/strategy.js";
 export * from "./ai/search.js";
+export * from "./ai/tournament.js";
