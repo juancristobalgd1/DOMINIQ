@@ -13,3 +13,4 @@ export * from "./ai/search.js";
 export * from "./ai/tournament.js";
 export * from "./ai/ismcts.js";
 export * from "./ai/opponent.js";
+export * from "./ai/hybrid.js";
