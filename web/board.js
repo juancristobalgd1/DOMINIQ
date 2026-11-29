@@ -1,4 +1,5 @@
 export function layoutBoard(events,width,height){
+  if(width<=8||height<=8)return [];
   const chain=[];
   for(const e of events){
     if(e.type!=="play")continue;
