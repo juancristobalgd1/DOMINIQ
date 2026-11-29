@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsc",
-    "benchmark": "npm run build && node scripts/benchmark.mjs"
+    "benchmark": "npm run build && node scripts/benchmark.mjs",
+    "train": "npm run build && node scripts/train.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.3",
