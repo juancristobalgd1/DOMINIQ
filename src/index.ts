@@ -7,3 +7,4 @@ export * from "./game/setup.js";
 export * from "./game/validation.js";
 export * from "./game/replay.js";
 export * from "./ai/inference.js";
+export * from "./ai/probability.js";
