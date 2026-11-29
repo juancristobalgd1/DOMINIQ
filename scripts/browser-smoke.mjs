@@ -21,11 +21,15 @@ try {
     await page.locator("#hint").click();
     await page.locator("#analysis h2").waitFor();
     assert.ok(await page.locator("#analysis details p").count() > 0);
+    await page.locator("#close-analysis").click();
+    assert.equal(await page.locator("#pass").count(), 0);
+    assert.ok(await page.locator(".arena #hand").count());
     await page.locator("#hand button:not(:disabled)").first().click();
     await page.waitForFunction(() => document.querySelector("#hand").children.length === 6);
     await page.waitForFunction(() => /Tu turno|Mano finalizada/.test(document.querySelector("#status").textContent));
     assert.ok(await page.locator("#board .tile").count() >= 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 2));
     await page.locator("#reset").click();
     await page.waitForFunction(() => document.querySelectorAll("#hand button").length === 7);
     assert.equal(await page.locator("#board .tile").count(), 0);
