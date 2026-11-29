@@ -32,18 +32,23 @@ describe("match scoring", () => {
     expect(() => createMatch(2.5)).toThrow(RangeError);
   });
 
-  it("accumulates a hand differential and preserves overshoot", () => {
-    const result = recordHandResult(createMatch(20), finishedHand(0, 6));
+  it("adds the signed hand differential to both teams", () => {
+    const result = recordHandResult(createMatch(), finishedHand(0, 6));
     expect(result.scores).toEqual({ A: 6, B: -6 });
     expect(result.status).toBe("playing");
   });
 
-  it("ends the match when a team reaches or exceeds the target", () => {
-    const result = recordHandResult(createMatch(20), finishedHand(0, 6));
-    const next = recordHandResult(result, finishedHand(0, 6));
-    const winner = recordHandResult(next, finishedHand(0, 6));
-    expect(winner.scores).toEqual({ A: 18, B: -18 });
-    expect(winner.status).toBe("playing");
+  it("ends at the target and preserves points beyond it", () => {
+    let match = createMatch(20);
+    for (let i = 0; i < 4; i++) match = recordHandResult(match, finishedHand(0, 6));
+    expect(match.scores).toEqual({ A: 24, B: -24 });
+    expect(match).toMatchObject({ status: "finished", winner: "A" });
+  });
+
+  it("keeps a zero-differential hand in progress", () => {
+    const result = recordHandResult(createMatch(), finishedHand(0, 0));
+    expect(result.scores).toEqual({ A: 0, B: 0 });
+    expect(result.status).toBe("playing");
   });
 
   it("rejects scoring an unfinished hand or a finished match", () => {
