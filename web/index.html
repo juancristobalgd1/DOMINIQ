@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101714">
 <title>DOMINIQ — Inteligencia estratégica</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header><a class="brand" href="./">dominiq<span>.</span></a><span class="eyebrow">DOMINÓ ESTRATÉGICO</span><button id="reset">Nueva partida</button></header>
+<header><a class="brand" href="./">dominiq<span>.</span></a><span class="eyebrow">DOMINÓ ESTRATÉGICO</span><div class="header-actions"><button id="install" hidden>Instalar</button><button id="reset">Nueva partida</button></div></header>
 <main>
 <section class="scoreboard" aria-label="Marcador">
 <div><small>TU EQUIPO</small><strong id="score-a">0</strong></div>
@@ -27,4 +29,5 @@
 <label class="level">Inteligencia <select id="level"><option value="greedy">Básica</option><option value="heuristic">Estratégica</option><option value="hybrid" selected>Híbrida</option><option value="adaptive">Adaptativa experimental</option></select></label>
 </main>
 <script type="module" src="./app.js"></script>
+<script type="module" src="./pwa.js"></script>
 </body></html>
