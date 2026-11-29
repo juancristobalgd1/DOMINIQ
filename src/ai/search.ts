@@ -49,9 +49,10 @@ export function createSimulationSampler(view: Observation, random: () => number)
   for (let i = view.events.length - 1; i >= 0 && view.events[i]!.type === "pass"; i--) passes++;
   if (passes >= 4 || candidates.some(c => c.remaining === 0)) throw new Error("Hand already finished.");
   const sample = createDealSampler(view, random);
+  const playedTiles = view.events.flatMap(e => e.type === "play" ? [e.tile] : []);
   return (): GameState => ({
     hands: sample(), boardEnds, currentPlayer: view.player, consecutivePasses: passes,
-    playedTiles: view.events.flatMap(e => e.type === "play" ? [e.tile] : []),
+    playedTiles,
     events: view.events, status: "playing"
   });
 }
