@@ -12,3 +12,4 @@ export * from "./ai/strategy.js";
 export * from "./ai/search.js";
 export * from "./ai/tournament.js";
 export * from "./ai/ismcts.js";
+export * from "./ai/opponent.js";
