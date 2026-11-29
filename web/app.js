@@ -1,9 +1,10 @@
-import { layoutBoard } from "./board.js";
-import { createGame, createMatch, recordHandResult, legalPlays, applyAction, observe, tileId } from "../dist/src/index.js";
+import { layoutBoard } from "./board.js?v=4";
+import { createGame, createMatch, recordHandResult, legalPlays, applyAction, observe, tileId, scoreHand } from "../dist/src/index.js";
 
 const $ = id => document.getElementById(id);
 let state, match, handNumber, worker, request = 0, selected = null, busy = false, analysisPending = false, failure = "";
 const seats = ["Tú", "Rival derecho", "Compañero", "Rival izquierdo"];
+let announcement="",actor=null,timer=0,turnStarted=0;
 const shortNames = ["Tú", "Rival 1", "Compañero", "Rival 2"];
 const dots = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 function tileNode(tile, flip = false) {
@@ -33,7 +34,7 @@ function drawBoard() {
       if(!reduced()){
         const origin=flightOrigin, rect=board.getBoundingClientRect();
         const dx=origin?origin.x-rect.left-p.x:0, dy=origin?origin.y-rect.top-p.y:-45;
-        el.animate([{opacity:.65,translate:dx+"px "+dy+"px",scale:1.15},{opacity:1,translate:"0 0",scale:1}],{duration:420,easing:"cubic-bezier(.2,.75,.25,1)"});
+        el.animate([{opacity:.65,translate:dx+"px "+dy+"px",scale:1.15},{opacity:1,translate:"0 0",scale:1}],{duration:750,easing:"cubic-bezier(.2,.75,.25,1)"});
       }
     }
     el.style.width=p.size+"px";el.style.height=p.size/2+"px";
@@ -53,14 +54,15 @@ function render() {
     const backs=document.createElement("span");backs.className="backs";backs.setAttribute("aria-label",state.hands[p].length+" fichas");
     for(let i=0;i<state.hands[p].length;i++)backs.append(document.createElement("i"));
     el.replaceChildren(avatar,name,backs);
-    el.classList.toggle("active",active&&state.currentPlayer===p);
+    el.classList.toggle("active",active&&(actor??state.currentPlayer)===p);
+    el.classList.toggle("played",actor===p);
   }
   $("ends").textContent=state.boardEnds ? "Puntas "+state.boardEnds.join(" · ") : "Mesa abierta";
   $("hand-number").textContent="MANO "+String(handNumber).padStart(2,"0");
   $("tile-count").textContent=state.playedTiles.length+"/28";
   $("hand-count").textContent=state.hands[0].length+" fichas";
   drawBoard();
-  $("status").textContent=failure || (match.winner ? (match.winner==="A"?"Tu equipo gana":"Ganan los rivales") : !active?"Mano finalizada":human?"Tu turno":seats[state.currentPlayer]+" pensando…");
+  $("status").textContent=failure || announcement || (match.winner ? (match.winner==="A"?"Tu equipo gana":"Ganan los rivales") : !active?"Mano finalizada":human?"Tu turno":seats[state.currentPlayer]+" pensando…");
   const actions=human?legalPlays(state):[];
   $("hand").replaceChildren(...state.hands[0].map(tile=>{
     const button=document.createElement("button"); button.className="tile-button"; button.dataset.tile=tileId(tile); button.append(tileNode(tile));
@@ -78,11 +80,15 @@ function render() {
       const b=document.createElement("button");b.textContent=a.side==="left"?"Izquierda":"Derecha";b.onclick=()=>move(a);row.append(b);
     } $("hand").after(row);
   }
-  $("pass").disabled=!human||actions.length>0; $("hint").disabled=!human||analysisPending;
-  $("next").hidden=active||!!match.winner;
+  $("hint").disabled=!human||analysisPending||!actions.length;
+  $("next").textContent=match.winner?"Nueva partida":"Siguiente mano →";
 }
 function move(action) {
-  request++; // Invalidate pending analysis even when the hand ends.
+  clearTimeout(timer);request++; // Invalidate pending analysis even when the hand ends.
+  actor=state.currentPlayer;
+  const who=actor===0?"Has":shortNames[actor]+" ha";
+  announcement=action.type==="pass"?who+" pasado por "+state.boardEnds.join(" y "):who+" jugado "+action.tile.a+"–"+action.tile.b;
+  if($("analysis-dialog").open)$("analysis-dialog").close();
   if(action.type==="play"){
     const source=state.currentPlayer===0?$("hand").querySelector(`[data-tile="${tileId(action.tile)}"]`):$("seat-"+state.currentPlayer);
     const rect=source?.getBoundingClientRect();flightOrigin=rect?{x:rect.x+rect.width/2,y:rect.y+rect.height/2}:null;
@@ -90,7 +96,8 @@ function move(action) {
   selected=null; analysisPending=false; $("analysis").replaceChildren(); failure="";
   state=applyAction(state,action);
   if(state.status==="finished") match=recordHandResult(match,state);
-  advance();flightOrigin=null;
+  busy=true;render();flightOrigin=null;
+  const id=request;timer=setTimeout(()=>{if(id!==request)return;announcement="";actor=null;advance();if(state.status==="finished")showResult();},action.type==="pass"?1550:1100);
 }
 function ask(analyze=false) {
   const id=++request;
@@ -98,20 +105,39 @@ function ask(analyze=false) {
   worker.postMessage({id,view:observe(state,state.currentPlayer),level:$("level").value,analyze,actions:actions.length?actions:[{type:"pass"}]});
 }
 function advance(){
-  busy=state.status==="playing"&&state.currentPlayer!==0; render();
-  if(busy) ask();
+  clearTimeout(timer);
+  const playing=state.status==="playing";
+  const forced=playing&&!legalPlays(state).length;
+  busy=playing&&(state.currentPlayer!==0||forced);
+  turnStarted=performance.now();render();
+  if(!playing)return;
+  if(forced){const id=++request;timer=setTimeout(()=>{if(id===request)move({type:"pass"});},850);}
+  else if(busy)ask();
+}
+function showResult(){
+  const score=scoreHand(state),diff=score.differentialA;
+  const winner=state.hands.findIndex(hand=>hand.length===0);
+  const reason=winner<0?"Cierre de la mesa":winner===0?"Has salido":shortNames[winner]+" ha salido";
+  $("result-kind").textContent=match.winner?"FIN DE PARTIDA":"MANO "+handNumber;
+  $("result-title").textContent=match.winner?(match.winner==="A"?"¡Victoria!":"Ganan los rivales"):diff>0?"¡Ganamos la mano!":diff<0?"Los rivales ganan":"Mano empatada";
+  $("result-detail").textContent=reason+" · Puntos restantes: "+score.remainingA+" / "+score.remainingB;
+  $("result-points").textContent=(diff>0?"+":"")+diff+" puntos";
+  $("result").dataset.outcome=diff>0?"win":diff<0?"loss":"draw";
+  if(!$("result").open)$("result").showModal();
 }
 function startHand(){
+  clearTimeout(timer);request++;announcement="";actor=null;
+  if($("result").open)$("result").close();
   boardNodes.clear(); $("board").replaceChildren();
   state=createGame({seed:crypto.getRandomValues(new Uint32Array(1))[0],startingPlayer:handNumber++%4});
   selected=null; failure=""; analysisPending=false; $("analysis").replaceChildren(); advance();
 }
 function reset(){
-  worker?.terminate(); request++; worker=new Worker("./worker.js?v=3",{type:"module"});
+  clearTimeout(timer);worker?.terminate(); request++; worker=new Worker("./worker.js?v=4",{type:"module"});
   worker.onmessage=({data})=>{
     if(data.id!==request)return;
     if(data.error){failure="Error del motor. Reinicia la partida.";analysisPending=false;render();return;}
-    if(data.result.action){const id=data.id;setTimeout(()=>{if(id===request)move(data.result.action);},300);return;}
+    if(data.result.action){const id=data.id;timer=setTimeout(()=>{if(id===request)move(data.result.action);},Math.max(0,1600-(performance.now()-turnStarted)));return;}
     analysisPending=false;
     const {ranked, probabilities}=data.result;
     const heading=document.createElement("h2"); heading.textContent="Análisis estratégico";
@@ -119,14 +145,16 @@ function reset(){
     for(const {action,score} of ranked){const p=document.createElement("p");p.textContent=(action.type==="pass"?"Pasar":action.tile.a+"–"+action.tile.b+" · "+(action.side==="left"?"izquierda":"derecha"))+" — "+score.toFixed(2);list.append(p);}
     const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Probabilidades · "+probabilities.totalDeals.toLocaleString("es")+" repartos";details.append(summary);
     for(const {tile,owners} of probabilities.tiles){const p=document.createElement("p");p.textContent=tile.a+"–"+tile.b+" · "+owners.slice(1).map((n,i)=>seats[i+1]+" "+Math.round(n*100)+"%").join(" / ");details.append(p);}
-    $("analysis").replaceChildren(heading,list,details);render();
+    $("analysis").replaceChildren(heading,list,details);if(!$("analysis-dialog").open)$("analysis-dialog").showModal();render();
   };
   worker.onerror=()=>{request++; analysisPending=false; failure="No se pudo ejecutar el motor. Reinicia la partida.";render();};
   match=createMatch();handNumber=0;startHand();
 }
 $("reset").onclick=reset;
-$("next").onclick=startHand;
-$("pass").onclick=()=>move({type:"pass"});
+$("next").onclick=()=>match.winner?reset():startHand();
+$("dismiss-result").onclick=()=>{$("result").close();$("status").textContent="Mano finalizada · Ver resultado";};
+$("status").onclick=()=>{if(state.status==="finished")showResult();};
+$("close-analysis").onclick=()=>$("analysis-dialog").close();
 $("hint").onclick=()=>{analysisPending=true;render();ask(true);};
 try { $("level").value=localStorage.getItem("dominiq-level")||"hybrid"; } catch {}
 $("level").onchange=()=>{try{localStorage.setItem("dominiq-level",$("level").value);}catch{}};
