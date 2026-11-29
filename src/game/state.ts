@@ -4,6 +4,11 @@ export type PlayerId = 0 | 1 | 2 | 3;
 export type TeamId = "A" | "B";
 export type GameStatus = "playing" | "finished";
 export type BoardEnds = readonly [left: number, right: number] | null;
+export type PlaySide = "left" | "right";
+
+export type GameEvent =
+  | { readonly type: "play"; readonly player: PlayerId; readonly tile: Tile; readonly side: PlaySide }
+  | { readonly type: "pass"; readonly player: PlayerId };
 
 export interface GameState {
   readonly hands: readonly [readonly Tile[], readonly Tile[], readonly Tile[], readonly Tile[]];
@@ -12,6 +17,7 @@ export interface GameState {
   readonly currentPlayer: PlayerId;
   readonly consecutivePasses: number;
   readonly status: GameStatus;
+  readonly events?: readonly GameEvent[];
 }
 
 export const TEAM_A: readonly PlayerId[] = [0, 2];

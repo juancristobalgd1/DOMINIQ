@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101714">
+<title>DOMINIQ — Inteligencia estratégica</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><a class="brand" href="./">dominiq<span>.</span></a><span class="eyebrow">DOMINÓ ESTRATÉGICO</span><button id="reset">Nueva partida</button></header>
+<main>
+<section class="scoreboard" aria-label="Marcador">
+<div><small>TU EQUIPO</small><strong id="score-a">0</strong></div>
+<div class="target">OBJETIVO<br><b>200</b></div>
+<div><small>RIVALES</small><strong id="score-b">0</strong></div>
+</section>
+<section class="table" aria-label="Mesa de dominó">
+<div class="seat north" id="seat-2"></div>
+<div class="seat west" id="seat-3"></div>
+<div class="center"><div id="ends"></div><div id="board" aria-label="Fichas de la mesa"></div><p id="status" role="status" aria-live="polite"></p></div>
+<div class="seat east" id="seat-1"></div>
+<div class="seat south" id="seat-0">Tú</div>
+</section>
+<section class="controls"><div><small>TU MANO</small><div id="hand"></div></div><div class="actions"><button id="pass">Pasar</button><button id="next" hidden>Siguiente mano</button><button id="hint">Analizar jugada</button></div></section>
+<aside id="analysis" aria-live="polite"></aside>
+<label class="level">Inteligencia <select id="level"><option value="greedy">Básica</option><option value="heuristic">Estratégica</option><option value="hybrid" selected>Híbrida</option><option value="adaptive">Adaptativa experimental</option></select></label>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>

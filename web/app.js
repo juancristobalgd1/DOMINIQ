@@ -1,0 +1,104 @@
+import { createGame, createMatch, recordHandResult, legalPlays, applyAction, observe, tileId } from "../dist/src/index.js";
+
+const $ = id => document.getElementById(id);
+let state, match, handNumber, worker, request = 0, selected = null, busy = false, analysisPending = false, failure = "";
+const seats = ["Tú", "Rival derecho", "Compañero", "Rival izquierdo"];
+const dots = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+function tileNode(tile, flip = false) {
+  const el = document.createElement("span");
+  el.className = "tile";
+  el.setAttribute("aria-label", tile.a + "–" + tile.b);
+  for (const pip of flip ? [tile.b,tile.a] : [tile.a,tile.b]) {
+    const half = document.createElement("span"); half.className = "half";
+    for (let i=0;i<9;i++) { const dot=document.createElement("i"); if(dots[pip].includes(i)) dot.className="dot"; half.append(dot); }
+    el.append(half);
+  }
+  return el;
+}
+function boardTiles() {
+  const chain = [];
+  for (const event of state.events ?? []) {
+    if(event.type !== "play") continue;
+    const {tile,side}=event;
+    if (!chain.length) chain.push([tile.a,tile.b]);
+    else if(side==="left") {
+      const left=chain[0][0]; chain.unshift([tile.a===left?tile.b:tile.a,left]);
+    } else {
+      const right=chain.at(-1)[1]; chain.push([right,tile.a===right?tile.b:tile.a]);
+    }
+  }
+  return chain.map(([a,b]) => tileNode({a:Math.min(a,b),b:Math.max(a,b)},a>b));
+}
+function render() {
+  const active = state.status==="playing", human=active&&state.currentPlayer===0&&!busy;
+  $("score-a").textContent=match.scores.A; $("score-b").textContent=match.scores.B;
+  for(let p=0;p<4;p++) {
+    const el=$("seat-"+p); el.textContent=seats[p]+" · "+state.hands[p].length+" fichas";
+    el.classList.toggle("active",active&&state.currentPlayer===p);
+  }
+  $("ends").textContent=state.boardEnds ? "Puntas "+state.boardEnds.join(" · ") : "Mesa abierta";
+  $("board").replaceChildren(...boardTiles());
+  $("status").textContent=failure || (match.winner ? (match.winner==="A"?"Tu equipo gana":"Ganan los rivales") : !active?"Mano finalizada":human?"Tu turno":seats[state.currentPlayer]+" pensando…");
+  const actions=human?legalPlays(state):[];
+  $("hand").replaceChildren(...state.hands[0].map(tile=>{
+    const button=document.createElement("button"); button.className="tile-button"; button.append(tileNode(tile));
+    button.setAttribute("aria-label","Jugar "+tile.a+"–"+tile.b);
+    const choices=actions.filter(a=>a.type==="play"&&tileId(a.tile)===tileId(tile));
+    button.disabled=!choices.length;
+    button.classList.toggle("selected",selected===tileId(tile));
+    button.onclick=()=>{if(choices.length===1) move(choices[0]);else {selected=tileId(tile); render();}};
+    return button;
+  }));
+  const existing=$("sides"); if(existing) existing.remove();
+  if(selected!==null && human){
+    const row=document.createElement("div");row.id="sides";
+    for(const a of actions.filter(a=>a.type==="play"&&tileId(a.tile)===selected)){
+      const b=document.createElement("button");b.textContent=a.side==="left"?"Izquierda":"Derecha";b.onclick=()=>move(a);row.append(b);
+    } $("hand").after(row);
+  }
+  $("pass").disabled=!human||actions.length>0; $("hint").disabled=!human||analysisPending;
+  $("next").hidden=active||!!match.winner;
+}
+function move(action) {
+  request++; // Invalidate pending analysis even when the hand ends.
+  selected=null; analysisPending=false; $("analysis").replaceChildren(); failure="";
+  state=applyAction(state,action);
+  if(state.status==="finished") match=recordHandResult(match,state);
+  advance();
+}
+function ask(analyze=false) {
+  const id=++request;
+  const actions=legalPlays(state);
+  worker.postMessage({id,view:observe(state,state.currentPlayer),level:$("level").value,analyze,actions:actions.length?actions:[{type:"pass"}]});
+}
+function advance(){
+  busy=state.status==="playing"&&state.currentPlayer!==0; render();
+  if(busy) ask();
+}
+function startHand(){
+  state=createGame({seed:crypto.getRandomValues(new Uint32Array(1))[0],startingPlayer:handNumber++%4});
+  selected=null; failure=""; analysisPending=false; $("analysis").replaceChildren(); advance();
+}
+function reset(){
+  worker?.terminate(); request++; worker=new Worker("./worker.js",{type:"module"});
+  worker.onmessage=({data})=>{
+    if(data.id!==request)return;
+    if(data.error){failure="Error del motor. Reinicia la partida.";analysisPending=false;render();return;}
+    if(data.result.action){move(data.result.action);return;}
+    analysisPending=false;
+    const {ranked, probabilities}=data.result;
+    const heading=document.createElement("h2"); heading.textContent="Análisis estratégico";
+    const list=document.createElement("div"); list.className="ranked";
+    for(const {action,score} of ranked){const p=document.createElement("p");p.textContent=(action.type==="pass"?"Pasar":action.tile.a+"–"+action.tile.b+" · "+(action.side==="left"?"izquierda":"derecha"))+" — "+score.toFixed(2);list.append(p);}
+    const details=document.createElement("details");const summary=document.createElement("summary");summary.textContent="Probabilidades · "+probabilities.totalDeals.toLocaleString("es")+" repartos";details.append(summary);
+    for(const {tile,owners} of probabilities.tiles){const p=document.createElement("p");p.textContent=tile.a+"–"+tile.b+" · "+owners.slice(1).map((n,i)=>seats[i+1]+" "+Math.round(n*100)+"%").join(" / ");details.append(p);}
+    $("analysis").replaceChildren(heading,list,details);render();
+  };
+  worker.onerror=()=>{request++; analysisPending=false; failure="No se pudo ejecutar el motor. Reinicia la partida.";render();};
+  match=createMatch();handNumber=0;startHand();
+}
+$("reset").onclick=reset;
+$("next").onclick=startHand;
+$("pass").onclick=()=>move({type:"pass"});
+$("hint").onclick=()=>{analysisPending=true;render();ask(true);};
+reset();

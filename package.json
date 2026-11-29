@@ -4,12 +4,18 @@
   "private": false,
   "description": "Adaptive intelligence engine for classic double-six domino.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build": "tsc"
+    "build": "tsc",
+    "benchmark": "npm run build && node scripts/benchmark.mjs",
+    "train": "npm run build && node scripts/train.mjs",
+    "web": "npm run build && node scripts/serve.mjs",
+    "build:web": "npm run build && node scripts/build-web.mjs"
   },
   "devDependencies": {
     "typescript": "^5.8.3",
