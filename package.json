@@ -1,0 +1,18 @@
+{
+  "name": "dominiq",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Adaptive intelligence engine for classic double-six domino.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  }
+}
