@@ -1,7 +1,7 @@
 import { sameTile, tilePips, tileId, type Tile } from "../domain/tile.js";
-import { nextPlayer, type GameEvent, type GameState, type PlayerId } from "./state.js";
+import { nextPlayer, type GameEvent, type GameState, type PlayerId, type PlaySide } from "./state.js";
 
-export type PlaySide = "left" | "right";
+export type { PlaySide } from "./state.js";
 export type Action =
   | { readonly type: "play"; readonly tile: Tile; readonly side: PlaySide }
   | { readonly type: "pass" };
