@@ -19,3 +19,8 @@ jobs:
       - run: npm install
       - run: npm run typecheck
       - run: npm test
+      - name: Competitive benchmark
+        env:
+          PAIRS: 3
+          SAMPLES: 64
+        run: npm run benchmark
