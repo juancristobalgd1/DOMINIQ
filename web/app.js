@@ -4,6 +4,7 @@ import { createGame, createMatch, recordHandResult, legalPlays, applyAction, obs
 const $ = id => document.getElementById(id);
 let state, match, handNumber, worker, request = 0, selected = null, busy = false, analysisPending = false, failure = "";
 const seats = ["Tú", "Rival derecho", "Compañero", "Rival izquierdo"];
+const shortNames = ["Tú", "Rival 1", "Compañero", "Rival 2"];
 const dots = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 function tileNode(tile, flip = false) {
   const el = document.createElement("span");
@@ -16,7 +17,8 @@ function tileNode(tile, flip = false) {
   }
   return el;
 }
-let boardNodes = new Map();
+let boardNodes = new Map(), flightOrigin=null;
+const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function drawBoard() {
   const board=$("board"), {width,height}=board.getBoundingClientRect();
   const layout=layoutBoard(state.events??[],width,height);
@@ -28,7 +30,11 @@ function drawBoard() {
     if(!el){
       el=tileNode({a:p.a,b:p.b});el.classList.add("board-piece");
       boardNodes.set(id,el);board.append(el);
-      el.animate([{opacity:0,scale:.65},{opacity:1,scale:1}],{duration:280,easing:"ease-out"});
+      if(!reduced()){
+        const origin=flightOrigin, rect=board.getBoundingClientRect();
+        const dx=origin?origin.x-rect.left-p.x:0, dy=origin?origin.y-rect.top-p.y:-45;
+        el.animate([{opacity:.65,translate:dx+"px "+dy+"px",scale:1.15},{opacity:1,translate:"0 0",scale:1}],{duration:420,easing:"cubic-bezier(.2,.75,.25,1)"});
+      }
     }
     el.style.width=p.size+"px";el.style.height=p.size/2+"px";
     el.style.left=p.x+"px";el.style.top=p.y+"px";
@@ -41,15 +47,23 @@ function render() {
   const active = state.status==="playing", human=active&&state.currentPlayer===0&&!busy;
   $("score-a").textContent=match.scores.A; $("score-b").textContent=match.scores.B;
   for(let p=0;p<4;p++) {
-    const el=$("seat-"+p); el.textContent=seats[p]+" · "+state.hands[p].length+" fichas";
+    const el=$("seat-"+p);
+    const avatar=document.createElement("span");avatar.className="avatar";avatar.textContent=["T","1","C","2"][p];
+    const name=document.createElement("span");name.className="seat-name";name.textContent=shortNames[p];
+    const backs=document.createElement("span");backs.className="backs";backs.setAttribute("aria-label",state.hands[p].length+" fichas");
+    for(let i=0;i<state.hands[p].length;i++)backs.append(document.createElement("i"));
+    el.replaceChildren(avatar,name,backs);
     el.classList.toggle("active",active&&state.currentPlayer===p);
   }
   $("ends").textContent=state.boardEnds ? "Puntas "+state.boardEnds.join(" · ") : "Mesa abierta";
+  $("hand-number").textContent="MANO "+String(handNumber).padStart(2,"0");
+  $("tile-count").textContent=state.playedTiles.length+"/28";
+  $("hand-count").textContent=state.hands[0].length+" fichas";
   drawBoard();
   $("status").textContent=failure || (match.winner ? (match.winner==="A"?"Tu equipo gana":"Ganan los rivales") : !active?"Mano finalizada":human?"Tu turno":seats[state.currentPlayer]+" pensando…");
   const actions=human?legalPlays(state):[];
   $("hand").replaceChildren(...state.hands[0].map(tile=>{
-    const button=document.createElement("button"); button.className="tile-button"; button.append(tileNode(tile));
+    const button=document.createElement("button"); button.className="tile-button"; button.dataset.tile=tileId(tile); button.append(tileNode(tile));
     button.setAttribute("aria-label","Jugar "+tile.a+"–"+tile.b);
     const choices=actions.filter(a=>a.type==="play"&&tileId(a.tile)===tileId(tile));
     button.disabled=!choices.length;
@@ -69,10 +83,14 @@ function render() {
 }
 function move(action) {
   request++; // Invalidate pending analysis even when the hand ends.
+  if(action.type==="play"){
+    const source=state.currentPlayer===0?$("hand").querySelector(`[data-tile="${tileId(action.tile)}"]`):$("seat-"+state.currentPlayer);
+    const rect=source?.getBoundingClientRect();flightOrigin=rect?{x:rect.x+rect.width/2,y:rect.y+rect.height/2}:null;
+  }
   selected=null; analysisPending=false; $("analysis").replaceChildren(); failure="";
   state=applyAction(state,action);
   if(state.status==="finished") match=recordHandResult(match,state);
-  advance();
+  advance();flightOrigin=null;
 }
 function ask(analyze=false) {
   const id=++request;
@@ -89,7 +107,7 @@ function startHand(){
   selected=null; failure=""; analysisPending=false; $("analysis").replaceChildren(); advance();
 }
 function reset(){
-  worker?.terminate(); request++; worker=new Worker("./worker.js",{type:"module"});
+  worker?.terminate(); request++; worker=new Worker("./worker.js?v=3",{type:"module"});
   worker.onmessage=({data})=>{
     if(data.id!==request)return;
     if(data.error){failure="Error del motor. Reinicia la partida.";analysisPending=false;render();return;}
