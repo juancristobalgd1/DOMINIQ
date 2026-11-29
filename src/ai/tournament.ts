@@ -8,6 +8,7 @@ import { observe, type Observation } from "./inference.js";
 import { rankActions } from "./strategy.js";
 import { search } from "./search.js";
 import { ismcts } from "./ismcts.js";
+import { hybrid } from "./hybrid.js";
 
 export type Policy = (view: Observation, actions: readonly Action[], random: () => number) => Action;
 export const randomPolicy: Policy = (_, actions, random) => actions[Math.floor(random() * actions.length)]!;
@@ -19,6 +20,9 @@ export const monteCarloPolicy = (samples = 64): Policy =>
 
 export const ismctsPolicy = (samples = 256): Policy =>
   (view, _, random) => ismcts(view, { samples, random })[0]!.action;
+
+export const hybridPolicy = (samples = 256, searchWeight = 0.35): Policy =>
+  (view, _, random) => hybrid(view, { samples, searchWeight, random })[0]!.action;
 
 export interface TournamentOptions {
   readonly pairs?: number;
