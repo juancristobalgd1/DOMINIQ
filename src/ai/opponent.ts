@@ -1,3 +1,4 @@
+import type { Action } from "../game/rules.js";
 import { tilePips } from "../domain/tile.js";
 import type { GameEvent, PlayerId } from "../game/state.js";
 
@@ -30,4 +31,25 @@ export function profilePlayers(events: readonly GameEvent[]) {
     meanPips: plays ? pips / plays : 0,
     passRate: plays + passes ? passes / (plays + passes) : 0
   }));
+}
+
+export function createPredictor(events: readonly GameEvent[]) {
+  const profiles = profilePlayers(events);
+  return (player: PlayerId, actions: readonly Action[], ends: readonly [number, number] | null): Action => {
+    if (!actions.length) return { type: "pass" };
+    const p = profiles[player]!;
+    const confidence = p.plays / (p.plays + 6);
+    const score = (action: Action) => {
+      if (action.type === "pass") return -Infinity;
+      const { tile, side } = action;
+      const pip = ends?.[side === "left" ? 0 : 1];
+      const exposed = tile.a === pip ? tile.b : tile.a;
+      const points = tilePips(tile);
+      const preference = -Math.abs(points - p.meanPips)
+        + 2 * p.exposed[exposed]! / Math.max(1, p.plays)
+        + Number(tile.a === tile.b) * p.doubles / Math.max(1, p.plays);
+      return (1 - confidence) * points + confidence * preference;
+    };
+    return actions.reduce((best, action) => score(action) > score(best) ? action : best);
+  };
 }
