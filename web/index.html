@@ -7,7 +7,7 @@
 <title>DOMINIQ — La mesa</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 <header><a class="brand" href="./"><span class="brand-mark">◈</span> DOMINIQ<small> CLUB</small></a><div class="header-actions"><button id="install" hidden>Instalar</button><button id="reset" aria-label="Nueva partida">↻ Nueva</button></div></header>
@@ -20,11 +20,13 @@
 <div class="seat east" id="seat-1"></div>
 <div class="center"><div id="board" aria-label="Fichas de la mesa"></div></div>
 <div class="seat south" id="seat-0"></div>
+<div class="rack"><div id="hand"></div></div>
 <div class="turnbar"><span class="turn-light"></span><p id="status" role="status" aria-live="polite"></p><span id="tile-count">0/28</span></div>
 </section>
-<section class="controls"><div class="rack-label"><span>TUS FICHAS</span><span id="hand-count">7 disponibles</span></div><div id="hand"></div><div class="actions"><button id="pass">Pasar</button><button id="next" hidden>Siguiente mano →</button><button id="hint">✧ Analizar jugada</button></div></section>
-<aside id="analysis" aria-live="polite"></aside>
-<footer><label class="level">Nivel IA <select id="level"><option value="greedy">Básica</option><option value="heuristic">Estratégica</option><option value="hybrid" selected>Híbrida</option><option value="adaptive">Adaptativa experimental</option></select></label><small>CLUB · V3</small></footer>
+<section class="controls"><span id="hand-count">7 fichas</span><button id="hint">✧ Analizar</button><button id="result-open" hidden>Ver resultado ↗</button></section>
+<dialog id="result"><small id="result-kind"></small><h2 id="result-title"></h2><p id="result-detail"></p><div id="result-points"></div><button id="next">Siguiente mano →</button><button id="dismiss-result">Ver mesa</button></dialog>
+<dialog id="analysis-dialog"><button id="close-analysis" aria-label="Cerrar análisis">Cerrar</button><aside id="analysis" aria-live="polite"></aside></dialog>
+<footer><label class="level">Nivel IA <select id="level"><option value="greedy">Básica</option><option value="heuristic">Estratégica</option><option value="hybrid" selected>Híbrida</option><option value="adaptive">Adaptativa experimental</option></select></label><small>CLUB · V4</small></footer>
 </main>
-<script type="module" src="./app.js?v=3"></script><script type="module" src="./pwa.js?v=3"></script>
+<script type="module" src="./app.js?v=4"></script><script type="module" src="./pwa.js?v=4"></script>
 </body></html>
