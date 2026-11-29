@@ -1,5 +1,5 @@
 import { TILE_COUNT, tileId } from "../domain/tile.js";
-import type { GameState, PlayerId } from "./state.js";
+import { nextPlayer, type GameState, type PlayerId } from "./state.js";
 
 const PLAYER_IDS: readonly PlayerId[] = [0, 1, 2, 3];
 
@@ -9,7 +9,6 @@ export function validateGameState(state: GameState): string[] {
   if (!Number.isInteger(state.consecutivePasses) || state.consecutivePasses < 0 || state.consecutivePasses > 4) {
     errors.push("Consecutive passes must be an integer from 0 to 4.");
   }
-  if (state.hands.length !== 4) errors.push("A game must contain exactly four hands.");
 
   const seen = new Set<number>();
   const zones = [...state.hands.map((hand, player) => [`hand ${player}`, hand] as const), ["board", state.playedTiles] as const];
@@ -37,10 +36,29 @@ export function validateGameState(state: GameState): string[] {
   if (state.status === "finished" && state.consecutivePasses < 4 && !state.hands.some((hand) => hand.length === 0)) {
     errors.push("A finished hand must be blocked or have an empty hand.");
   }
+
   if (state.events) {
-    const plays = state.events.filter((event) => event.type === "play").length;
-    if (plays !== state.playedTiles.length) errors.push("Event history does not match played tile count.");
-    for (const event of state.events) if (!PLAYER_IDS.includes(event.player)) errors.push("Invalid player in event history.");
+    const eventTiles = new Set<number>();
+    let trailingPasses = 0;
+    state.events.forEach((event, index) => {
+      if (!PLAYER_IDS.includes(event.player)) errors.push("Invalid player in event history.");
+      if (index > 0 && event.player !== nextPlayer(state.events![index - 1]!.player)) {
+        errors.push("Event history contains an invalid turn sequence.");
+      }
+      if (event.type === "play") {
+        const id = tileId(event.tile);
+        if (eventTiles.has(id)) errors.push("Event history plays the same tile more than once.");
+        eventTiles.add(id);
+        trailingPasses = 0;
+      } else trailingPasses++;
+    });
+    const playedIds = new Set(state.playedTiles.map(tileId));
+    if (eventTiles.size !== playedIds.size || [...eventTiles].some((id) => !playedIds.has(id))) {
+      errors.push("Event history does not match the played tiles.");
+    }
+    if (trailingPasses !== state.consecutivePasses) errors.push("Event history does not match consecutive passes.");
+    const last = state.events.at(-1);
+    if (last && nextPlayer(last.player) !== state.currentPlayer) errors.push("Event history does not match current player.");
   }
   return errors;
 }
