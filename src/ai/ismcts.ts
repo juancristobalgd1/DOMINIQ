@@ -1,3 +1,4 @@
+import { createPredictor } from "./opponent.js";
 import { tileId } from "../domain/tile.js";
 import { applyAction, legalPlays, type Action } from "../game/rules.js";
 import { scoreHand } from "../game/scoring.js";
@@ -14,8 +15,9 @@ interface Node {
 const node = (): Node => ({ visits: 0, available: 0, reward: 0, children: new Map() });
 const key = (a: Action) => a.type === "pass" ? -1 : tileId(a.tile) * 2 + Number(a.side === "right");
 
-export function ismcts(view: Observation, { samples = 256, random = Math.random }: SearchOptions = {}) {
+export function ismcts(view: Observation, { samples = 256, random = Math.random, adaptive = false }: SearchOptions = {}) {
   if (!Number.isSafeInteger(samples) || samples < 1) throw new RangeError("Invalid sample count.");
+  const predict = adaptive ? createPredictor(view.events) : undefined;
   const sample = createSimulationSampler(view, random);
   const root = node();
   const team = teamOf(view.player);
@@ -45,7 +47,7 @@ export function ismcts(view: Observation, { samples = 256, random = Math.random 
       path.push(current);
       if (!current.visits) break;
     }
-    const score = scoreHand(rollout(state));
+    const score = scoreHand(rollout(state, predict));
     const reward = (team === "A" ? score.differentialA : score.differentialB) / 168;
     for (const n of path) { n.visits++; n.reward += reward; }
   }
