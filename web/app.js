@@ -60,6 +60,7 @@ function render() {
   $("next").hidden=active||!!match.winner;
 }
 function move(action) {
+  request++; // Invalidate pending analysis even when the hand ends.
   selected=null; analysisPending=false; $("analysis").replaceChildren(); failure="";
   state=applyAction(state,action);
   if(state.status==="finished") match=recordHandResult(match,state);
@@ -93,7 +94,7 @@ function reset(){
     for(const {tile,owners} of probabilities.tiles){const p=document.createElement("p");p.textContent=tile.a+"–"+tile.b+" · "+owners.slice(1).map((n,i)=>seats[i+1]+" "+Math.round(n*100)+"%").join(" / ");details.append(p);}
     $("analysis").replaceChildren(heading,list,details);render();
   };
-  worker.onerror=()=>{failure="No se pudo ejecutar el motor. Reinicia la partida.";render();};
+  worker.onerror=()=>{request++; analysisPending=false; failure="No se pudo ejecutar el motor. Reinicia la partida.";render();};
   match=createMatch();handNumber=0;startHand();
 }
 $("reset").onclick=reset;
