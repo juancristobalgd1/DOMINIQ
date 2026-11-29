@@ -13,20 +13,20 @@ export function layoutBoard(events,width,height){
   const candidates=[];
   for(let limit=4;limit<=22;limit+=.5){
     const pieces=[];let x=0,y=0,dir=1,prev=null,turn=false;
-    for(const tile of chain){
+    for(const [i,tile] of chain.entries()){
       const dbl=tile.a===tile.b;
       if(!prev){x=0;y=0;}
       else if(turn){
         // Turn via a vertical connector, then reverse on the following row.
-        x=prev.x;y=prev.y+prev.h/2+(dbl?.5:1); 
+        x=prev.x+dir*.5;y=prev.y+prev.h/2+1; 
       }else if(prev.vertical){
-        dir=-dir;x=prev.x+dir*(.5+(dbl?.5:1));y=prev.y+prev.h/2-.5;
+        dir=-dir;x=prev.x+dir*(.5+(dbl?.5:1));y=prev.y+.5;
       }else{x=prev.x+dir*(prev.w/2+(dbl?.5:1));y=prev.y;}
-      const vertical=turn;
+      const vertical=Boolean(turn);
       const w=vertical?(dbl?2:1):(dbl?1:2),h=vertical?(dbl?1:2):(dbl?2:1);
       const p={...tile,x,y,w,h,vertical,angle:(vertical?90:dir===1?0:180)+(dbl?90:0)};
       pieces.push(p);prev=p;
-      turn=!vertical&&(dir===1?x+w/2>=limit:x-w/2<=0);
+      turn=!vertical&&!dbl&&chain[i+1]&&chain[i+1].a!==chain[i+1].b&&(dir===1?x+w/2>=limit:x-w/2<=0);
     }
     // Reject layouts with overlaps; tighter turns may be unsuitable for consecutive doubles.
     if(pieces.some((a,i)=>pieces.slice(0,i).some(b=>Math.abs(a.x-b.x)<(a.w+b.w)/2-1e-7&&Math.abs(a.y-b.y)<(a.h+b.h)/2-1e-7)))continue;
