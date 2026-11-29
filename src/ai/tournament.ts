@@ -24,6 +24,9 @@ export const ismctsPolicy = (samples = 256): Policy =>
 export const hybridPolicy = (samples = 256, searchWeight = 0.35): Policy =>
   (view, _, random) => hybrid(view, { samples, searchWeight, random })[0]!.action;
 
+export const adaptivePolicy = (samples = 256, searchWeight = 0.35): Policy =>
+  (view, _, random) => hybrid(view, { samples, searchWeight, random, adaptive: true })[0]!.action;
+
 export interface TournamentOptions {
   readonly pairs?: number;
   readonly seed?: number | string;
