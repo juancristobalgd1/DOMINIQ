@@ -19,9 +19,17 @@ Let (R_A) and (R_B) be the remaining pip totals in each team’s hands.
 
 This is a signed, zero-sum score convention. It deliberately does not award an automatic win merely for going out: the remaining-points difference determines the hand score at both closure and blockage.
 
-## Open decisions before match logic
+## Match contract
 
-The target score is configurable but has no default yet. Match tie-break rules, target-score overshoot behavior, and whether a zero differential is a drawn hand must be confirmed before implementing match termination.
+- Default target: **200 points**.
+- A match starts with both teams at zero.
+- Each completed hand adds its signed differential to the accumulated scores.
+- The match ends immediately when either team's score is greater than or equal to the target.
+- Points beyond the target are retained; scores are not clamped.
+- A zero-differential hand adds zero and does not end the match.
+- The target can be overridden with a positive integer for tests or alternate formats.
+
+Because scoring is signed and zero-sum, a team can lose accumulated points after a hand. Reaching the target, rather than merely winning a hand, determines the match winner.
 
 ## Inference invariants
 
