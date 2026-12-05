@@ -39,3 +39,25 @@ dialog{border:1px solid #a78a54;border-radius:24px;color:#f6f4ec;background:line
  .controls{grid-column:1;grid-row:2;align-self:start;flex-direction:column;gap:6px;padding:6px}.controls button{width:100%}
  footer{grid-column:1;grid-row:3;display:grid;gap:5px}.level{display:grid;gap:2px}.level select{max-width:132px}
 }
+
+/* Material pass: give the table a warmer, more tactile club-room feel. */
+:root{--gold:#e8c77d;--felt:#183d2d;--felt-deep:#0b2419;--ink:#17201b;--paper:#f8f3e7}
+body{background:radial-gradient(circle at 50% -20%,#3b4e43 0,#1d2822 32%,#0d1210 78%);color:#f7f3e8}
+header{background:linear-gradient(180deg,#1d2722e8,#111815e8);border-bottom-color:#d6bd7a2a;box-shadow:0 1px 0 #0009,0 8px 24px #0003}
+.brand{letter-spacing:2px;text-shadow:0 1px 10px #0008}.brand-mark{filter:drop-shadow(0 0 7px #e8c77d55)}
+button,select{background:linear-gradient(145deg,#2c3931,#1b251f);border-color:#ffffff26;box-shadow:inset 0 1px #ffffff12,0 2px 6px #0004}
+button:not(:disabled):hover{background:linear-gradient(145deg,#34453a,#202d25);box-shadow:inset 0 1px #ffffff18,0 3px 12px #0006}
+.matchbar{background:linear-gradient(145deg,#202c25,#141b17);border-color:#d8bc7130;box-shadow:inset 0 1px #ffffff0d,0 8px 20px #0004}
+.team strong{color:#fff8e9;text-shadow:0 2px 8px #0008}.match-target b{text-shadow:0 0 14px #e8c77d30}
+.arena{border-color:#b18b4e;background:radial-gradient(ellipse at 48% 28%,#397050 0,#24523b 45%,#102d20 100%);box-shadow:0 2px 0 #d0a96866,0 6px 0 #604627,0 11px 0 #2c2115,0 22px 38px #0008,inset 0 0 48px #06170e99,inset 0 1px #fff3}
+.arena:before{inset:7px;border-color:#f0d89448;box-shadow:inset 0 0 20px #06170e66}.arena:after{opacity:.28}
+.seat{background:linear-gradient(145deg,#173b2bd9,#0c2419d9);border-color:#d7c17d24;box-shadow:inset 0 1px #ffffff0b,0 3px 8px #0003}.seat.active{background:linear-gradient(145deg,#31533c,#173222);box-shadow:0 0 0 1px #e8c77d44,0 0 20px #e8c77d2b,inset 0 1px #fff2}
+.avatar{background:linear-gradient(145deg,#718c72,#263d2c);box-shadow:inset 0 1px #fff4,0 2px 4px #0006}.seat.active .avatar{background:linear-gradient(145deg,#f3d996,#b98c45);box-shadow:inset 0 1px #fff8,0 2px 6px #0006}
+.rack{background:linear-gradient(180deg,#102c20dd,#0a1e16ee);border:1px solid #d5bd7530;box-shadow:inset 0 1px #ffffff12,inset 0 -7px 12px #0004,0 3px 10px #0003}
+.tile{border-color:#d2c8b3;background:linear-gradient(145deg,#fffdf5 0,#f6f0df 52%,#d7c9a9 100%);box-shadow:inset 0 2px 2px #fff, inset 0 -3px 4px #ae9d7e66,1px 1px 0 #b5a27e,0 4px 0 #8e7c5d,0 8px 10px #0008}
+.dot{background:radial-gradient(circle at 32% 28%,#4b554c 0,#121914 58%,#050907 100%);box-shadow:inset 0 1px 2px #000,0 1px 0 #fff8,0 0 2px #0008}
+#board .tile{box-shadow:inset 0 1px 2px #fff,1px 1px 0 #b5a27e,0 3px 0 #8e7c5d,0 6px 8px #0008}
+.tile-button.selected .tile{outline-color:#f1d88f;box-shadow:0 0 0 3px #e8c77d2b,inset 0 2px 2px #fff,0 7px 16px #0009}
+.controls{background:linear-gradient(145deg,#202c25,#141b17);border-color:#d8bc7130;box-shadow:inset 0 1px #ffffff0b,0 6px 16px #0004}
+#hint,#next,#install{background:linear-gradient(145deg,#f6dfa5,#c99f51);border-color:#ffe8a6;color:#27261b;box-shadow:inset 0 1px #fff9,0 3px 8px #0005;text-shadow:0 1px #fff5}
+dialog{background:linear-gradient(145deg,#2a4032,#111a15);border-color:#d7b967;box-shadow:0 22px 80px #000b,inset 0 1px #fff2}
