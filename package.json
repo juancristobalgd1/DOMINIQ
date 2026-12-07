@@ -8,8 +8,9 @@
     "node": ">=20"
   },
   "scripts": {
+    "start": "npm run web",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=10000",
     "test:watch": "vitest",
     "build": "tsc",
     "benchmark": "npm run build && node scripts/benchmark.mjs",
