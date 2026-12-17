@@ -66,7 +66,6 @@ function render() {
   $("ends").textContent=state.boardEnds ? "Puntas "+state.boardEnds.join(" · ") : "Mesa abierta";
   $("hand-number").textContent="MANO "+String(handNumber).padStart(2,"0");
   $("tile-count").textContent=state.playedTiles.length+"/28";
-  $("hand-count").textContent=state.hands[0].length+" fichas";
   drawBoard();
   $("status").textContent=failure || announcement || (match.winner ? (match.winner==="A"?"Tu equipo gana":"Ganan los rivales") : !active?"Mano finalizada":human?"Tu turno":seats[state.currentPlayer]+" pensando…");
   const actions=human?legalPlays(state):[];
@@ -162,6 +161,11 @@ $("next").onclick=()=>match.winner?reset():startHand();
 $("dismiss-result").onclick=()=>{$("result").close();$("status").textContent="Mano finalizada · Ver resultado";};
 $("result-open").onclick=showResult;
 $("close-analysis").onclick=()=>$("analysis-dialog").close();
+$("analysis-dialog").addEventListener("click",e=>{
+  const d=$("analysis-dialog"); if(e.target!==d)return;
+  const r=d.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+});
 $("hint").onclick=()=>{analysisPending=true;render();ask(true);};
 try { $("level").value=localStorage.getItem("dominiq-level")||"hybrid"; } catch {}
 $("level").onchange=()=>{try{localStorage.setItem("dominiq-level",$("level").value);}catch{}};
