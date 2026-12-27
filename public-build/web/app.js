@@ -18,7 +18,7 @@ function tileNode(tile, flip = false) {
   }
   return el;
 }
-let boardNodes = new Map(), flightOrigin=null;
+let boardNodes = new Map();
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
 function drawBoard() {
   const board=$("board"), {width,height}=board.getBoundingClientRect();
@@ -31,11 +31,6 @@ function drawBoard() {
     if(!el){
       el=tileNode({a:p.a,b:p.b});el.classList.add("board-piece");
       boardNodes.set(id,el);board.append(el);
-      if(!reduced()){
-        const origin=flightOrigin, rect=board.getBoundingClientRect();
-        const dx=origin?origin.x-rect.left-p.x:0, dy=origin?origin.y-rect.top-p.y:-45;
-        el.animate([{opacity:.65,translate:dx+"px "+dy+"px",scale:1.15},{opacity:1,translate:"0 0",scale:1}],{duration:750,easing:"cubic-bezier(.2,.75,.25,1)"});
-      }
     }
     el.classList.toggle("latest",actor!==null&&state.events.at(-1)?.type==="play"&&tileId(state.events.at(-1).tile)===id);
     el.style.width=p.size+"px";el.style.height=p.size/2+"px";
@@ -66,11 +61,11 @@ function render() {
   $("ends").textContent=state.boardEnds ? "Puntas "+state.boardEnds.join(" · ") : "Mesa abierta";
   $("hand-number").textContent="MANO "+String(handNumber).padStart(2,"0");
   $("tile-count").textContent=state.playedTiles.length+"/28";
-  $("hand-count").textContent=state.hands[0].length+" fichas";
   drawBoard();
   $("status").textContent=failure || announcement || (match.winner ? (match.winner==="A"?"Tu equipo gana":"Ganan los rivales") : !active?"Mano finalizada":human?"Tu turno":seats[state.currentPlayer]+" pensando…");
   const actions=human?legalPlays(state):[];
-  $("hand").replaceChildren(...state.hands[0].map(tile=>{
+  const rackTiles=state.hands[0].filter(tile=>!state.playedTiles.some(played=>tileId(played)===tileId(tile)));
+  $("hand").replaceChildren(...rackTiles.map(tile=>{
     const button=document.createElement("button"); button.className="tile-button"; button.dataset.tile=tileId(tile); button.append(tileNode(tile));
     button.setAttribute("aria-label","Jugar "+tile.a+"–"+tile.b);
     const choices=actions.filter(a=>a.type==="play"&&tileId(a.tile)===tileId(tile));
@@ -97,13 +92,12 @@ function move(action) {
   announcement=action.type==="pass"?who+" pasado por "+[...new Set(state.boardEnds)].join(" y "):who+" jugado "+action.tile.a+"–"+action.tile.b;
   if($("analysis-dialog").open)$("analysis-dialog").close();
   if(action.type==="play"){
-    const source=state.currentPlayer===0?$("hand").querySelector(`[data-tile="${tileId(action.tile)}"]`):$("seat-"+state.currentPlayer);
-    const rect=source?.getBoundingClientRect();flightOrigin=rect?{x:rect.x+rect.width/2,y:rect.y+rect.height/2}:null;
+    $("hand").querySelector(`[data-tile="${tileId(action.tile)}"]`)?.remove();
   }
   selected=null; analysisPending=false; $("analysis").replaceChildren(); failure="";
   state=applyAction(state,action);
   if(state.status==="finished") match=recordHandResult(match,state);
-  busy=true;render();flightOrigin=null;
+  busy=true;render();
   const id=request;timer=setTimeout(()=>{if(id!==request)return;announcement="";actor=null;advance();if(state.status==="finished")showResult();},action.type==="pass"?1550:1100);
 }
 function ask(analyze=false) {
@@ -162,6 +156,11 @@ $("next").onclick=()=>match.winner?reset():startHand();
 $("dismiss-result").onclick=()=>{$("result").close();$("status").textContent="Mano finalizada · Ver resultado";};
 $("result-open").onclick=showResult;
 $("close-analysis").onclick=()=>$("analysis-dialog").close();
+$("analysis-dialog").addEventListener("click",e=>{
+  const d=$("analysis-dialog"); if(e.target!==d)return;
+  const r=d.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+});
 $("hint").onclick=()=>{analysisPending=true;render();ask(true);};
 try { $("level").value=localStorage.getItem("dominiq-level")||"hybrid"; } catch {}
 $("level").onchange=()=>{try{localStorage.setItem("dominiq-level",$("level").value);}catch{}};

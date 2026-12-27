@@ -7,12 +7,13 @@
 <title>DOMINIQ — La mesa</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="stylesheet" href="./style.css?v=4">
+<link rel="stylesheet" href="./style.css?v=47">
 </head>
 <body>
 <header><a class="brand" href="./"><span class="brand-mark">◈</span> DOMINIQ<small> CLUB</small></a><div class="header-actions"><button id="install" hidden>Instalar</button></div></header>
 <main>
-<section class="matchbar" aria-label="Marcador"><div class="team"><span class="team-dot gold"></span><div><small>Nosotros</small><strong id="score-a">0</strong></div></div><div class="match-target"><span>PARTIDA CLÁSICA</span><b>200 <small>PTS</small></b><span id="hand-number">MANO 01</span></div><div class="team opponent"><div><small>Ellos</small><strong id="score-b">0</strong></div><span class="team-dot silver"></span></div></section>
+<h1 class="sr-only">DOMINIQ — Partida clásica de dominó</h1>
+<section class="matchbar" aria-label="Marcador"><div class="team"><span class="team-dot gold"></span><div><small>Nosotros</small><strong id="score-a">0</strong></div></div><div class="match-target"><span>PARTIDA CLÁSICA</span><b>200 <small>PTS</small></b><span id="hand-number">MANO 01</span></div><div class="team opponent"><div><small>Ellos</small><strong id="score-b">0</strong></div><span class="team-dot silver"></span></div><div class="footer-turn"><span class="turn-light"></span><p id="status" role="status" aria-live="polite"></p><span class="turn-light"></span></div></section>
 <section class="arena" aria-label="Mesa de dominó">
 <div class="arena-top"><span>● MESA PRIVADA</span><span id="ends">Mesa abierta</span></div>
 <div class="seat north" id="seat-2"></div>
@@ -23,10 +24,9 @@
 <div class="rack"><div id="hand"></div></div>
 <span id="tile-count" hidden>0/28</span>
 </section>
-<section class="controls"><span class="info-mark" aria-hidden="true">i</span><span id="hand-count">7 fichas</span><button id="reset" aria-label="Nueva partida">↻</button><button id="hint">✧ <span>Analizar</span></button><button id="result-open" hidden>Ver resultado ↗</button></section>
+<section class="controls"><label class="level"><span class="sr-only">Nivel IA</span><select id="level" aria-label="Nivel IA"><option disabled>Nivel IA</option><option value="greedy">Básica</option><option value="heuristic">Estratégica</option><option value="hybrid" selected>Híbrida</option><option value="adaptive">Adaptativa experimental</option></select></label><button id="reset" aria-label="Nueva partida">↻</button><button id="hint">✧ <span>Analizar</span></button><button id="result-open" hidden>Ver resultado ↗</button></section>
 <dialog id="result"><small id="result-kind"></small><h2 id="result-title"></h2><p id="result-detail"></p><div id="result-points"></div><button id="next">Siguiente mano →</button><button id="dismiss-result">Ver mesa</button></dialog>
 <dialog id="analysis-dialog"><button id="close-analysis" aria-label="Cerrar análisis">Cerrar</button><aside id="analysis" aria-live="polite"></aside></dialog>
-<footer><label class="level">Nivel IA <select id="level"><option value="greedy">Básica</option><option value="heuristic">Estratégica</option><option value="hybrid" selected>Híbrida</option><option value="adaptive">Adaptativa experimental</option></select></label><div class="footer-turn"><span class="turn-light"></span><p id="status" role="status" aria-live="polite"></p><span class="turn-light"></span></div><small>CLUB · V4</small></footer>
 </main>
-<script type="module" src="./app.js?v=4"></script><script type="module" src="./pwa.js?v=4"></script>
+<script type="module" src="./app.js?v=9"></script><script type="module" src="./pwa.js?v=4"></script>
 </body></html>
