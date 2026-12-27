@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "runtime": "custom",
+  "command": "npm",
+  "args": ["run", "web"],
+  "cwd": ".",
+  "port": 4173
+}
