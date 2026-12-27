@@ -166,3 +166,5 @@ $("hint").onclick=()=>{analysisPending=true;render();ask(true);};
 try { $("level").value=localStorage.getItem("dominiq-level")||"hybrid"; } catch {}
 $("level").onchange=()=>{try{localStorage.setItem("dominiq-level",$("level").value);}catch{}};
 reset();
+
+// QAAQ-NUEVO
