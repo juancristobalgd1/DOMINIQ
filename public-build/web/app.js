@@ -2,7 +2,30 @@ import { layoutBoard } from "./board.js?v=4";
 import { createGame, createMatch, recordHandResult, legalPlays, applyAction, observe, tileId, scoreHand } from "../dist/src/index.js";
 
 const $ = id => document.getElementById(id);
-let state, match, handNumber, worker, request = 0, selected = null, busy = false, analysisPending = false, failure = "";
+let state, match, handNumber, worker, request = 0, selected = null, busy = false, analysisPending = false, failure = "", stats = null;
+const levels = ["greedy", "heuristic", "hybrid", "adaptive"];
+async function api(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok) throw new Error("API " + response.status + " " + path);
+  return response.headers.get("content-type")?.includes("application/json") ? response.json() : null;
+}
+const jsonBody = body => ({ method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function persist() {
+  if (!state) return;
+  api("/api/game", { ...jsonBody({ match, state, handNumber, level: $("level").value }), keepalive: true }).catch(() => {});
+}
+function renderRecord() {
+  const el = $("record"); if (!el) return;
+  el.textContent = !stats || !stats.matches
+    ? "Sin partidas guardadas todavía."
+    : "Récord: " + stats.wins + "V · " + stats.losses + "D · " + Math.round(stats.winRate * 100) + "% · mejor " + stats.bestScore + " pts";
+}
+function finishMatch() {
+  const body = { winner: match.winner, scoreA: match.scores.A, scoreB: match.scores.B, hands: handNumber, level: $("level").value };
+  api("/api/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true })
+    .then(result => { stats = result; renderRecord(); })
+    .catch(() => {});
+}
 const seats = ["Tú", "Rival derecho", "Compañero", "Rival izquierdo"];
 let announcement="",actor=null,timer=0,turnStarted=0,thinkingTime=0;
 const shortNames = ["Tú", "Rival 1", "Compañero", "Rival 2"];
@@ -97,6 +120,7 @@ function move(action) {
   selected=null; analysisPending=false; $("analysis").replaceChildren(); failure="";
   state=applyAction(state,action);
   if(state.status==="finished") match=recordHandResult(match,state);
+  if(match.winner) finishMatch(); else persist();
   busy=true;render();
   const id=request;timer=setTimeout(()=>{if(id!==request)return;announcement="";actor=null;advance();if(state.status==="finished")showResult();},action.type==="pass"?1550:1100);
 }
@@ -123,6 +147,7 @@ function showResult(){
   $("result-title").textContent=match.winner?(match.winner==="A"?"¡Victoria!":"Ganan los rivales"):diff>0?"¡Ganamos la mano!":diff<0?"Los rivales ganan":"Mano empatada";
   $("result-detail").textContent=reason+" · Puntos restantes: "+score.remainingA+" / "+score.remainingB;
   $("result-points").textContent=(diff>0?"+":"")+diff+" puntos";
+  renderRecord();
   $("result").dataset.outcome=diff>0?"win":diff<0?"loss":"draw";
   if(!$("result").open)$("result").showModal();
 }
@@ -131,9 +156,9 @@ function startHand(){
   if($("result").open)$("result").close();
   boardNodes.clear(); $("board").replaceChildren();
   state=createGame({seed:crypto.getRandomValues(new Uint32Array(1))[0],startingPlayer:handNumber++%4});
-  selected=null; failure=""; analysisPending=false; $("analysis").replaceChildren(); advance();
+  selected=null; failure=""; analysisPending=false; $("analysis").replaceChildren(); persist(); advance();
 }
-function reset(){
+function reset(saved=null){
   clearTimeout(timer);worker?.terminate(); request++; worker=new Worker("./worker.js?v=4",{type:"module"});
   worker.onmessage=({data})=>{
     if(data.id!==request)return;
@@ -149,6 +174,14 @@ function reset(){
     $("analysis").replaceChildren(heading,list,details);if(!$("analysis-dialog").open)$("analysis-dialog").showModal();render();
   };
   worker.onerror=()=>{request++; analysisPending=false; failure="No se pudo ejecutar el motor. Reinicia la partida.";render();};
+  if(saved){
+    match=saved.match;handNumber=saved.handNumber;state=saved.state;
+    selected=null;failure="";analysisPending=false;announcement="";actor=null;busy=false;
+    $("analysis").replaceChildren();
+    if(state.status==="finished"){render();showResult();}
+    else advance();
+    return;
+  }
   match=createMatch();handNumber=0;startHand();
 }
 $("reset").onclick=reset;
@@ -162,6 +195,14 @@ $("analysis-dialog").addEventListener("click",e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
 });
 $("hint").onclick=()=>{analysisPending=true;render();ask(true);};
-try { $("level").value=localStorage.getItem("dominiq-level")||"hybrid"; } catch {}
-$("level").onchange=()=>{try{localStorage.setItem("dominiq-level",$("level").value);}catch{}};
-reset();
+$("level").onchange=()=>{api("/api/settings",jsonBody({level:$("level").value})).catch(()=>{});persist();};
+async function boot(){
+  let saved=null;
+  try { const settings=await api("/api/settings"); if(levels.includes(settings?.level)) $("level").value=settings.level; } catch {}
+  try { stats=await api("/api/stats"); } catch {}
+  try { saved=await api("/api/game"); } catch {}
+  if(!saved?.match||!saved?.state||!Array.isArray(saved.state.hands)||saved.state.hands.length!==4||!Number.isInteger(saved.handNumber)||saved.match.winner) saved=null;
+  if(saved&&levels.includes(saved.level)) $("level").value=saved.level;
+  reset(saved);
+}
+boot();
