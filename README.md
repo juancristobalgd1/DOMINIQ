@@ -61,3 +61,5 @@ npm test
 ## Status
 
 The deterministic tile, hand and match-scoring foundation is in place. Hidden-information inference and adaptive strategy remain future milestones.
+
+linea 10WH
