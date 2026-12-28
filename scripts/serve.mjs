@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
@@ -60,7 +61,9 @@ createServer(async (req, res) => {
       res.writeHead(403); return res.end();
     }
     const content = await readFile(file);
-    res.writeHead(200, { "Content-Type": (types[extname(file)] ?? "application/octet-stream") + "; charset=utf-8", "X-Content-Type-Options": "nosniff" });
+    const etag = '"' + createHash("sha1").update(content).digest("hex") + '"';
+    if (req.headers["if-none-match"] === etag) { res.writeHead(304, { ETag: etag, "Cache-Control": "no-cache" }); return res.end(); }
+    res.writeHead(200, { "Content-Type": (types[extname(file)] ?? "application/octet-stream") + "; charset=utf-8", "X-Content-Type-Options": "nosniff", ETag: etag, "Cache-Control": "no-cache" });
     res.end(content);
   } catch (error) {
     const badRequest = [SyntaxError, TypeError, RangeError].some(type => error instanceof type);

@@ -195,7 +195,11 @@ $("analysis-dialog").addEventListener("click",e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
 });
 $("hint").onclick=()=>{analysisPending=true;render();ask(true);};
-$("level").onchange=()=>{api("/api/settings",jsonBody({level:$("level").value})).catch(()=>{});persist();};
+try { $("level").value=localStorage.getItem("dominiq-level")||"hybrid"; } catch {}
+$("level").onchange=()=>{
+  try{localStorage.setItem("dominiq-level",$("level").value);}catch{}
+  api("/api/settings",jsonBody({level:$("level").value})).catch(()=>{});persist();
+};
 async function boot(){
   let saved=null;
   try { const settings=await api("/api/settings"); if(levels.includes(settings?.level)) $("level").value=settings.level; } catch {}
@@ -203,6 +207,7 @@ async function boot(){
   try { saved=await api("/api/game"); } catch {}
   if(!saved?.match||!saved?.state||!Array.isArray(saved.state.hands)||saved.state.hands.length!==4||!Number.isInteger(saved.handNumber)||saved.match.winner) saved=null;
   if(saved&&levels.includes(saved.level)) $("level").value=saved.level;
+  try{localStorage.setItem("dominiq-level",$("level").value);}catch{}
   reset(saved);
 }
 boot();
